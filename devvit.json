@@ -1,0 +1,64 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "oli-reference",
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "permissions": {
+    "reddit": true,
+    "http": {
+      "enable": true,
+      "domains": [
+        "openlawindia.org"
+      ]
+    }
+  },
+  "triggers": {
+    "onPostCreate": "/internal/post",
+    "onCommentCreate": "/internal/comment",
+    "onModAction": "/internal/mod-action",
+    "onCommentReport": "/internal/comment-report",
+    "onPostDelete": "/internal/post-delete",
+    "onCommentDelete": "/internal/comment-delete"
+  },
+  "settings": {
+    "global": {
+      "redditApproval": {
+        "type": "boolean",
+        "label": "Reddit approved this access and use case",
+        "defaultValue": false
+      },
+      "communities": {
+        "type": "string",
+        "label": "Approved community names (maximum five, comma-separated)",
+        "defaultValue": ""
+      },
+      "liveReplies": {
+        "type": "boolean",
+        "label": "Enable public replies after approval and playtest",
+        "defaultValue": false
+      }
+    },
+    "subreddit": {
+      "moderatorConsent": {
+        "type": "boolean",
+        "label": "I approve legal-reference monitoring in this community",
+        "defaultValue": false
+      },
+      "localReplies": {
+        "type": "boolean",
+        "label": "Allow explicitly requested !openlaw replies",
+        "defaultValue": false
+      }
+    }
+  },
+  "scheduler": {
+    "tasks": {
+      "health": {
+        "endpoint": "/internal/health",
+        "cron": "23 2 * * *"
+      }
+    }
+  }
+}
