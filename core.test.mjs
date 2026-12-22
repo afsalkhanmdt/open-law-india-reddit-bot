@@ -79,3 +79,10 @@ test('fetch only public catalogue, reject HTTP failure',async()=>{
  assert.deepEqual(parsed,records);
  await assert.rejects(()=>loadCatalog(async()=>new Response('',{status:503})));
 });
+
+test('development subreddit always dry runs, even with live settings',async()=>{
+ const {e,services,sent}=setup(); const dev={...e,subreddit:'oli_reference_dev'};
+ assert.equal(await processEvent(dev,{},services),'dry-run-match');
+ assert.equal(await processEvent(dev,{...approval,communities:'oli_reference_dev'},services),'dry-run-match');
+ assert.equal(sent.length,0);
+});
