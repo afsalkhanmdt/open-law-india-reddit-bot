@@ -1,7 +1,7 @@
 import express from 'express';
 import { context, createServer, getServerPort, reddit, redis, settings } from '@devvit/web/server';
 import type { OnCommentCreateRequest, OnPostCreateRequest, OnModActionRequest, OnCommentReportRequest, OnCommentDeleteRequest, OnPostDeleteRequest } from '@devvit/web/shared';
-import { processEvent, loadCatalog, requestPattern, eligible, type Config, type Event, type Store } from './core.ts';
+import { processEvent, loadCatalog, requestPattern, eligible, testDryRun, type Config, type Event, type Store } from './core.ts';
 const app=express();
 app.use(express.json({limit:'256kb'}));
 const store:Store={
@@ -25,7 +25,7 @@ function route<T>(path:string,fn:(body:T)=>Promise<void>){
 async function handle(b:OnCommentCreateRequest|OnPostCreateRequest){
  const cfg=await configuration();
  const name=context.subredditName;
- if(!eligible(cfg,name))return;
+ if(!eligible(cfg,name)&&!testDryRun(name))return;
  const post=b.post,comment=b.type==='CommentCreate'?b.comment:undefined;
  if(!post||!b.subreddit||b.subreddit.name.toLowerCase()!==name.toLowerCase()||!b.author||b.author.spam||b.author.banned||b.author.suspended)return;
  if(b.author.name.toLowerCase()===context.appSlug.toLowerCase()||b.author.name.toLowerCase()==='automoderator'||b.author.name==='[deleted]')return;
@@ -61,6 +61,7 @@ async function handle(b:OnCommentCreateRequest|OnPostCreateRequest){
    },
    submit:async(id,body)=>(await reddit.submitComment({id:id as `t1_${string}`|`t3_${string}`,text:body,runAs:'APP'})).id
  });
+ if(testDryRun(name))console.info('[OLI TEST] '+result);
  if(result==='dry-run-match') {
    // Aggregate only; no user content, IDs, or author data in dry-run.
    const day=new Date().toISOString().slice(0,10);
