@@ -20,6 +20,7 @@ export function eligible(config:Config,subreddit:string) {
   const communities=[...new Set(config.communities.toLowerCase().split(',').map(x=>x.trim()).filter(Boolean))];
   return communities.length>0 && communities.length<=5 && communities.every(x=>/^[a-z0-9_]{2,21}$/.test(x)) && communities.includes(subreddit.toLowerCase());
 }
+export function testDryRun(subreddit:string){return subreddit.toLowerCase()==='oli_reference_dev';}
 export function parseCatalog(input:unknown):Entry[] {
   if(!Array.isArray(input)||input.length===0||input.length>50000)throw Error('invalid-catalog');
   return input.filter((r):r is Entry=>r && typeof r.title==='string' && r.title.length>0 && r.title.length<=250 &&
@@ -44,13 +45,13 @@ export function format(e:Entry){
 }
 export const requestPattern=/(?:^|\n)\s*!openlaw\s+\S/i;
 export async function processEvent(e:Event,c:Config,s:Services):Promise<string>{
-  if(!eligible(c,e.subreddit)||!e.safe||!/^t[13]_[a-z0-9]+$/.test(e.id)||!/^t3_[a-z0-9]+$/.test(e.thread)||!Number.isFinite(e.created)||e.created<s.now()-600000||e.created>s.now()+60000||e.text.length>10000) return 'skipped';
+  if((!eligible(c,e.subreddit)&&!testDryRun(e.subreddit))||!e.safe||!/^t[13]_[a-z0-9]+$/.test(e.id)||!/^t3_[a-z0-9]+$/.test(e.thread)||!Number.isFinite(e.created)||e.created<s.now()-600000||e.created>s.now()+60000||e.text.length>10000) return 'skipped';
   if(await s.store.get('paused'))return 'paused';
   // Avoid case-specific diagnoses, sensitive disclosures and previously published links.
   if(/\b(?:suicide|self.harm|rape|abuse|assault|arrested|emergency|threatened|my case|my lawyer)\b|https?:\/\/|\[deleted\]|\[removed\]/i.test(e.text))return 'skipped';
   const entry=match(e.text,await s.catalog());
   if(!entry)return 'no-match';
-  if(c.liveReplies!==true||c.localReplies!==true||!requestPattern.test(e.text))return 'dry-run-match';
+  if(testDryRun(e.subreddit)||c.liveReplies!==true||c.localReplies!==true||!requestPattern.test(e.text))return 'dry-run-match';
   if(!await s.verify(ORIGIN+entry.url)){s.exception('reference-unavailable');return 'reference-unavailable';}
   if(!await s.recheck())return 'stale';
   if(await s.store.get('paused'))return 'paused';
